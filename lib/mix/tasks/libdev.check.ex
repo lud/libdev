@@ -1,31 +1,10 @@
 defmodule Mix.Tasks.Libdev.Check do
   use Mix.Task
-  alias Libdev.XConf
+  alias Libdev.Checks
 
   @shortdoc "Compiles the project and runs the configured static checks"
 
-  @pre_checks [
-    compile: [],
-    compile_test: [mix_task: "compile", env: %{"MIX_ENV" => "test"}]
-  ]
-
-  @default_checks [
-    warnings: [mix_task: "compile", argv: ~w(--warnings-as-errors)],
-    warnings_test: [
-      mix_task: "compile",
-      argv: ~w(--warnings-as-errors),
-      env: %{"MIX_ENV" => "test"}
-    ],
-    credo: [argv: ~w(--all --strict)],
-    format: [argv: ~w(--check-formatted)],
-    test: [argv: ~w(--warnings-as-errors)],
-    docs: [],
-    docs_check: [mix_task: "libdev.check.docs"],
-    unused_deps: [mix_task: "deps.unlock", argv: ~w(--check-unused)],
-    hex_audit: [mix_task: "hex.audit"],
-    sobelow: [argv: ~w(--skip)],
-    dialyzer: []
-  ]
+  @default_checks Checks.default_checks()
 
   @sample_config_checks [
     credo: [argv: ~w(--all --no-strict)],
@@ -91,6 +70,32 @@ defmodule Mix.Tasks.Libdev.Check do
   Skipping a check forgets its previous result. On the next run where it is no
   longer skipped, it runs like a newly added check.
 
+  ## Printing failures only
+
+  Pass `--failures-only` to keep the output of passing checks out of the
+  terminal. The task then prints the last #{Libdev.Runner.tail_lines()} lines of
+  each failing check once all checks have finished, followed by the summary.
+
+  ```console
+  mix libdev.check --failures-only
+  ```
+
+  ## Unavailable checks
+
+  A check whose Mix task does not exist in the project is reported as
+  unavailable instead of failed. This happens when libdev is installed as a
+  global archive (which is not recommended) in a project that does not depend
+  on the tools that libdev pulls in, such as Credo or Dialyxir.
+
+  ## Exit status
+
+  The exit status tells apart the possible outcomes, so that other tools can be
+  built on top of this task:
+
+    * `0` - every check that ran passed.
+    * `1` - at least one check failed, or the configuration is invalid.
+    * `3` - no check failed, but some checks were unavailable.
+
   ## Configuration
 
   Configuration is read from a `.libdev.exs` file located at the **root of your
@@ -128,8 +133,8 @@ defmodule Mix.Tasks.Libdev.Check do
         check).
       * `:argv` - a list of strings appended to the underlying command's
         arguments (e.g. `["--check-formatted"]`).
-      * `:env` - environment variables to set for the check, as a map or keyword
-        list of `string => string` (e.g. `%{"MIX_ENV" => "test"}`).
+      * `:env` - environment variables to set for the check, as a map or a list
+        of `{string, string}` tuples (e.g. `%{"MIX_ENV" => "test"}`).
 
   Overrides are deeply merged, so specifying one option leaves the other default
   options of that check untouched. The values themselves are replaced, not
@@ -159,164 +164,48 @@ defmodule Mix.Tasks.Libdev.Check do
 
   @impl Mix.Task
   def run(argv) do
-    {opts, _rest} = OptionParser.parse!(argv, strict: [all: :boolean, skip: :keep])
+    {opts, _rest} =
+      OptionParser.parse!(argv, strict: [all: :boolean, skip: :keep, failures_only: :boolean])
 
-    conf = load_config!()
+    conf = ok_or_abort(Checks.load_config(File.cwd!()))
+    merged_checks = ok_or_abort(Checks.merged_checks(conf))
+    skip = ok_or_abort(Checks.parse_skip(Keyword.get_values(opts, :skip), merged_checks))
 
-    merged_checks =
-      case XConf.fetch(conf, :checks, {:keyword, &validate_check/1}, []) do
-        {:ok, raw_user_checks} -> merge_checks(@default_checks, raw_user_checks)
-        {:error, errmsg} -> abort(errmsg)
+    output =
+      if opts[:failures_only] do
+        :failures
+      else
+        :stream
       end
 
-    checks = build_user_checks(merged_checks)
-
-    skip =
-      case parse_skip(Keyword.get_values(opts, :skip), merged_checks) do
-        {:ok, skip} -> skip
-        {:error, errmsg} -> abort(errmsg)
-      end
-
-    case checks do
+    case Checks.enabled_checks(merged_checks) do
       [] ->
         :ok
 
-      _ ->
-        Libdev.Runner.run(
-          pre_checks: @pre_checks,
-          checks: checks,
-          skip: skip,
-          all: opts[:all] || false
-        )
+      checks ->
+        result =
+          Libdev.Runner.run(
+            pre_checks: Checks.pre_checks(),
+            checks: checks,
+            skip: skip,
+            all: opts[:all] || false,
+            output: output
+          )
+
+        case result.status do
+          :pass -> :ok
+          :fail -> System.halt(1)
+          :unavailable -> System.halt(3)
+        end
     end
   end
 
-  @doc false
-  def parse_skip(raw_names, merged_checks) do
-    known = Map.new(merged_checks, fn {key, _} -> {Atom.to_string(key), key} end)
-
-    raw_names
-    |> Enum.reduce_while({:ok, []}, fn name, {:ok, acc} ->
-      case Map.fetch(known, name) do
-        {:ok, key} ->
-          {:cont, {:ok, [key | acc]}}
-
-        :error ->
-          {:halt,
-           {:error,
-            "unknown check #{inspect(name)} given to --skip, known checks: " <>
-              Enum.map_join(merged_checks, ", ", fn {key, _} -> Atom.to_string(key) end)}}
-      end
-    end)
-    |> case do
-      {:ok, keys} ->
-        {:ok, keys |> Enum.reverse() |> Enum.uniq() |> Enum.reject(&(merged_checks[&1] == false))}
-
-      {:error, _} = err ->
-        err
-    end
+  defp ok_or_abort({:ok, value}) do
+    value
   end
 
-  defp load_config! do
-    case Libdev.XConf.read_config_file(Path.join(File.cwd!(), ".libdev.exs")) do
-      {:ok, conf} ->
-        conf
-
-      {:error, errmsg} ->
-        abort(errmsg)
-    end
-  end
-
-  @spec abort(binary) :: no_return
-  defp abort(errmsg) do
+  defp ok_or_abort({:error, errmsg}) do
     Mix.Shell.IO.error(errmsg)
     System.halt(1)
-  end
-
-  defp build_user_checks(merged) do
-    Enum.flat_map(merged, fn
-      {_, false} -> []
-      {key, true} -> [{key, []}]
-      kv -> [kv]
-    end)
-  end
-
-  defp merge_checks(checks_a, checks_b) do
-    Keyword.merge(checks_a, checks_b, fn
-      _, _, false ->
-        false
-
-      _, check_a, true ->
-        check_a
-
-      _, check_a, check_b ->
-        Keyword.merge(check_a, check_b, &deep_merge/3)
-    end)
-  end
-
-  defp deep_merge(_key, value1, value2) do
-    if Keyword.keyword?(value1) and Keyword.keyword?(value2) do
-      Keyword.merge(value1, value2, &deep_merge/3)
-    else
-      value2
-    end
-  end
-
-  defp validate_check(bool) when is_boolean(bool) do
-    {:ok, bool}
-  end
-
-  defp validate_check(raw) do
-    with {:keyword?, true} <- {:keyword?, Keyword.keyword?(raw)},
-         :ok <- validate_check(:argv, raw),
-         :ok <- validate_check(:mix_task, raw),
-         :ok <- validate_check(:env, raw) do
-      {:ok, raw}
-    else
-      {:keyword?, false} ->
-        {:error, "invalid check, expected a keyword or boolean, got: #{inspect(raw)}"}
-
-      {:error, _} = err ->
-        err
-    end
-  end
-
-  defp validate_check(key, raw) do
-    validate_check_value(key, Keyword.get(raw, key, :__undef__))
-  end
-
-  defp validate_check_value(_key, :__undef__) do
-    :ok
-  end
-
-  defp validate_check_value(:argv, argv) do
-    if is_list(argv) and Enum.all?(argv, &is_binary/1) do
-      :ok
-    else
-      {:error, ":argv must be a list of binaries, got: #{inspect(argv)}"}
-    end
-  end
-
-  defp validate_check_value(:mix_task, mix_task) do
-    if is_binary(mix_task) do
-      :ok
-    else
-      {:error, ":mix_task must be a binary, got: #{inspect(mix_task)}"}
-    end
-  end
-
-  defp validate_check_value(:env, env) when is_map(env) or is_list(env) do
-    if Enum.all?(env, fn
-         {k, v} -> is_binary(k) and is_binary(v)
-         _ -> false
-       end) do
-      :ok
-    else
-      {:error, ":env must be a map or keyword list of string => string, got: #{inspect(env)}"}
-    end
-  end
-
-  defp validate_check_value(:env, env) do
-    {:error, ":env must be a map or keyword list of string => string, got: #{inspect(env)}"}
   end
 end

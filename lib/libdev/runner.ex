@@ -8,9 +8,11 @@ defmodule Libdev.Runner do
     @enforce_keys [
       :id,
       :command,
+      :mix_task,
       :opts,
       :port,
       :exit_status,
+      :status,
       :output,
       :port_opts,
       :started_at,
@@ -20,17 +22,24 @@ defmodule Libdev.Runner do
 
     defimpl Inspect do
       def inspect(t, _) do
-        "#CommandState<#{status(t)}#{t.id}}>"
+        "#CommandState<#{status(t)}#{t.id}>"
       end
 
       defp status(t) do
-        case t.exit_status do
+        case t.status do
           nil -> "."
-          0 -> "✔"
-          _ -> "✘"
+          :pass -> "✔"
+          :fail -> "✘"
+          :unavailable -> "?"
         end
       end
     end
+  end
+
+  @tail_lines 100
+
+  def tail_lines do
+    @tail_lines
   end
 
   def run(opts) do
@@ -38,22 +47,84 @@ defmodule Libdev.Runner do
     checks = Keyword.fetch!(opts, :checks)
     all? = Keyword.get(opts, :all, false)
     skip = Keyword.get(opts, :skip, [])
+    output = Keyword.get(opts, :output, :stream)
 
-    ctx = %{elixir_exe: :os.find_executable(~c"elixir"), started_at: now(), finished_at: nil}
+    ctx = %{
+      elixir_exe: :os.find_executable(~c"elixir"),
+      output: output,
+      started_at: now(),
+      finished_at: nil
+    }
+
     compile_batch = run_batch(prepare_batch(pre_checks), ctx)
 
     last_batch =
-      if all_success?(compile_batch) do
+      if batch_status(compile_batch) == :pass do
         run_staged(checks, skip, ctx, all?)
       else
         compile_batch
       end
 
-    _ = summarize_batch(last_batch, skip, %{ctx | finished_at: now()})
+    status = batch_status(last_batch)
+    ctx = %{ctx | finished_at: now()}
 
-    if not all_success?(last_batch) do
-      System.halt(1)
+    :ok = print_report(last_batch, skip, status, ctx)
+
+    %{status: status, checks: Enum.map(last_batch, &to_result/1), skipped: skip}
+  end
+
+  defp to_result(cstate) do
+    %{
+      name: cstate.command,
+      mix_task: cstate.mix_task,
+      status: cstate.status,
+      exit_status: cstate.exit_status,
+      output: IO.iodata_to_binary(cstate.output)
+    }
+  end
+
+  defp batch_status(batch) do
+    statuses = Enum.map(batch, & &1.status)
+
+    cond do
+      :fail in statuses -> :fail
+      :unavailable in statuses -> :unavailable
+      true -> :pass
     end
+  end
+
+  def command_status(0, _output, _mix_task) do
+    :pass
+  end
+
+  # A global archive install of libdev (not recommended) runs the checks in
+  # projects that may not depend on the tools libdev pulls in, like Credo or
+  # Dialyxir. Their missing tasks are reported as unavailable rather than failed,
+  # so that tools built on top of the checks can tell both cases apart.
+  def command_status(_exit_status, output, mix_task) do
+    if String.contains?(
+         IO.iodata_to_binary(output),
+         ~s[** (Mix) The task "#{mix_task}" could not be found]
+       ) do
+      :unavailable
+    else
+      :fail
+    end
+  end
+
+  def strip_ansi(output) do
+    output
+    |> IO.iodata_to_binary()
+    |> String.replace(~r/\e\[[0-9;]*[A-Za-z]/, "")
+  end
+
+  def output_tail(output, max_lines) do
+    output
+    |> strip_ansi()
+    |> String.trim_trailing()
+    |> String.split("\n")
+    |> Enum.take(-max_lines)
+    |> Enum.join("\n")
   end
 
   # sobelow_skip ["Traversal.FileModule"]
@@ -73,9 +144,12 @@ defmodule Libdev.Runner do
   end
 
   defp update_manifest(manifest, states, all_ids) do
+    {unavailable, settled} = Map.split_with(states, fn {_, status} -> status == :unavailable end)
+
     manifest =
       manifest
-      |> Map.merge(states)
+      |> Map.drop(Map.keys(unavailable))
+      |> Map.merge(settled)
       |> Map.filter(fn {k, _} -> k in all_ids end)
 
     write_manifest(manifest)
@@ -164,17 +238,7 @@ defmodule Libdev.Runner do
       |> Enum.filter(&(&1.id in ids))
       |> run_batch(ctx)
 
-    states =
-      Map.new(batch, fn cstate ->
-        status =
-          if success?(cstate) do
-            :pass
-          else
-            :fail
-          end
-
-        {cstate.id, status}
-      end)
+    states = Map.new(batch, fn cstate -> {cstate.id, cstate.status} end)
 
     {batch, states}
   end
@@ -182,7 +246,7 @@ defmodule Libdev.Runner do
   defp run_batch(batch, ctx) do
     batch
     |> spawn_batch(ctx)
-    |> receive_batch()
+    |> receive_batch(ctx)
   end
 
   defp prepare_batch(commands) do
@@ -215,9 +279,11 @@ defmodule Libdev.Runner do
     %CommandState{
       id: unique_id(command, {command, opts}),
       command: command,
+      mix_task: mix_task,
       opts: opts,
       port: nil,
       exit_status: nil,
+      status: nil,
       started_at: nil,
       finished_at: nil,
       output: nil,
@@ -250,11 +316,13 @@ defmodule Libdev.Runner do
   end
 
   defp spawn_batch(batch, ctx) do
-    batch
-    |> Enum.map(&format_command_start/1)
-    |> Enum.intersperse("\n")
-    |> IO.ANSI.format()
-    |> IO.puts()
+    if ctx.output != :silent do
+      batch
+      |> Enum.map(&format_command_start/1)
+      |> Enum.intersperse("\n")
+      |> IO.ANSI.format()
+      |> IO.puts()
+    end
 
     Enum.map(batch, fn cstate ->
       %{cstate | port: spawn_port(cstate, ctx), started_at: now()}
@@ -265,42 +333,74 @@ defmodule Libdev.Runner do
     Port.open({:spawn_executable, ctx.elixir_exe}, cstate.port_opts)
   end
 
-  defp receive_batch(batch) do
-    Enum.map(batch, &receive_command/1)
+  defp receive_batch(batch, ctx) do
+    Enum.map(batch, &receive_command(&1, ctx))
   end
 
-  defp receive_command(cstate) do
-    IO.puts(IO.ANSI.format(format_command_output_header(cstate)))
-    {output, exit_status, finished_at} = receive_port(cstate.port, [])
-    state = %{cstate | output: output, exit_status: exit_status, finished_at: finished_at}
-    IO.puts(IO.ANSI.format(format_command_finished(state)))
+  defp receive_command(cstate, ctx) do
+    stream? = ctx.output == :stream
+
+    if stream? do
+      IO.puts(IO.ANSI.format(format_command_output_header(cstate)))
+    end
+
+    {output, exit_status, finished_at} = receive_port(cstate.port, [], stream?)
+
+    state = %{
+      cstate
+      | output: output,
+        exit_status: exit_status,
+        status: command_status(exit_status, output, cstate.mix_task),
+        finished_at: finished_at
+    }
+
+    if ctx.output != :silent do
+      IO.puts(IO.ANSI.format(format_command_finished(state)))
+    end
+
     state
   end
 
-  defp receive_port(port, buffer) do
+  defp receive_port(port, buffer, stream?) do
     receive do
       {^port, {:data, data}} ->
-        IO.write(data)
-        receive_port(port, [data | buffer])
+        if stream? do
+          IO.write(data)
+        end
+
+        receive_port(port, [data | buffer], stream?)
 
       {any_port, {:exit_status, exit_status}} ->
         send(self(), {:port_finished, any_port, exit_status, now()})
-        receive_port(port, buffer)
+        receive_port(port, buffer, stream?)
 
       {:port_finished, ^port, exit_status, finished_at} ->
         {:lists.reverse(buffer), exit_status, finished_at}
     end
   end
 
-  defp summarize_batch(batch, skip, ctx) do
-    success? = all_success?(batch)
+  defp print_report(_batch, _skip, _status, %{output: :silent}) do
+    :ok
+  end
 
-    color =
-      if success? do
-        :success
-      else
-        :error
-      end
+  defp print_report(batch, skip, status, %{output: :failures} = ctx) do
+    batch
+    |> Enum.filter(&(&1.status == :fail))
+    |> Enum.each(fn cstate ->
+      IO.puts(IO.ANSI.format(format_failure_output_header(cstate)))
+      IO.puts(output_tail(cstate.output, @tail_lines))
+    end)
+
+    print_report(batch, skip, status, %{ctx | output: :stream})
+  end
+
+  defp print_report(batch, skip, status, ctx) do
+    _ = summarize_batch(batch, skip, status, ctx)
+    :ok
+  end
+
+  defp summarize_batch(batch, skip, status, ctx) do
+    color = status_color(status)
 
     [
       format_summary_header(ctx, color),
@@ -315,12 +415,12 @@ defmodule Libdev.Runner do
     batch
   end
 
-  defp success?(cstate) do
-    cstate.exit_status == 0
-  end
-
-  defp all_success?(batch) do
-    Enum.all?(batch, &success?/1)
+  defp status_color(status) do
+    case status do
+      :pass -> :success
+      :fail -> :error
+      :unavailable -> :warning
+    end
   end
 
   defp now do
@@ -350,6 +450,20 @@ defmodule Libdev.Runner do
     format_header(main_output, :neutral)
   end
 
+  defp format_failure_output_header(cstate) do
+    main_output =
+      [
+        log_prefix(),
+        " output from ",
+        :bright,
+        to_string(cstate.command),
+        :normal,
+        " (last #{@tail_lines} lines)"
+      ]
+
+    format_header(main_output, :error)
+  end
+
   defp format_summary_header(ctx, color) do
     seconds = exec_time(ctx)
 
@@ -369,16 +483,9 @@ defmodule Libdev.Runner do
   defp format_command_finished(cstate) do
     seconds = exec_time(cstate)
 
-    color =
-      if success?(cstate) do
-        :success
-      else
-        :error
-      end
-
     [
       "\n",
-      color(color),
+      color(status_color(cstate.status)),
       log_prefix(),
       " finished ",
       :bright,
@@ -394,34 +501,51 @@ defmodule Libdev.Runner do
   end
 
   defp format_command_summary(cstate) do
-    if success?(cstate) do
-      [
-        color(:success),
-        "  ✔ ",
-        :bright,
-        to_string(cstate.command),
-        :normal,
-        " finished in ",
-        :bright,
-        format_time(cstate),
-        :reset
-      ]
-    else
-      [
-        color(:error),
-        "  ✘ ",
-        :bright,
-        to_string(cstate.command),
-        :normal,
-        " finished in ",
-        :bright,
-        format_time(cstate),
-        :normal,
-        " with exit=",
-        :bright,
-        to_string(cstate.exit_status),
-        :reset
-      ]
+    case cstate.status do
+      :pass ->
+        [
+          color(:success),
+          "  ✔ ",
+          :bright,
+          to_string(cstate.command),
+          :normal,
+          " finished in ",
+          :bright,
+          format_time(cstate),
+          :reset
+        ]
+
+      :unavailable ->
+        [
+          color(:warning),
+          "  ? ",
+          :bright,
+          to_string(cstate.command),
+          :normal,
+          " unavailable, task ",
+          :bright,
+          cstate.mix_task,
+          :normal,
+          " not found",
+          :reset
+        ]
+
+      :fail ->
+        [
+          color(:error),
+          "  ✘ ",
+          :bright,
+          to_string(cstate.command),
+          :normal,
+          " finished in ",
+          :bright,
+          format_time(cstate),
+          :normal,
+          " with exit=",
+          :bright,
+          to_string(cstate.exit_status),
+          :reset
+        ]
     end
   end
 
