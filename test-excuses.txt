@@ -1,0 +1,44 @@
++++
+version = 1
+format = "lcov"
+report = "cover/lcov.info"
+coverage_command = "mix coveralls.lcov"
++++
+
+lib/libdev/checks.ex:31 fc6ee780b1d9 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/libdev/checks.ex:39-58 11ff50de6f47 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/libdev/checks.ex:100-173 c1420718f74d Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/libdev/hook/claude_code.ex:190 b430bcd4aaa4 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/libdev/hook/claude_code/settings.ex:15-17 11508878d0c5 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/libdev/hook/claude_code/settings.ex:64 a29555092adb Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/libdev/hook/claude_code/settings.ex:88 d6b404566803 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/libdev/hook/claude_code/settings.ex:95-99 bc964e4c0176 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/libdev/hook/claude_code/settings.ex:116 c4a417ea9398 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/libdev/hook/claude_code/settings.ex:126 1da76eed7d26 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/libdev/hook/claude_code/settings.ex:134 8134cef93b2c Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/libdev/hook/snapshot.ex:25 452fb79af3bd Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/libdev/hook/snapshot.ex:49 243336c310c2 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/libdev/hook/snapshot.ex:56 eda6cfaf0b48 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/libdev/runner.ex:25-33 18ae0e9dd729 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/libdev/runner.ex:46-92 36ee6b2066f3 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/libdev/runner.ex:132-612 3465797b6e21 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/libdev/runner/cycle.ex:12 4b9af2db847f Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/libdev/x_conf.ex:6-44 7e132b0ac490 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/libdev/x_conf.ex:61-78 2889964f9f41 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/libdev/x_conf.ex:101-140 ab95c8dc1dfb Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/libdev/x_conf.ex:153-199 e655777a4ada Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:32-79 5d6bfd7a5b02 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:136 c0391ac70e50 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:168-176 b44d3a61aab0 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:184 1b2165c812fb Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:188 6e718063ea42 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:194 053e57349aa2 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:202-205 8ac3c366349d Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:213 b7b67c51d574 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:239 732018334f7a Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:246 7edae161b6c1 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:257 196eae28b40d Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:293-368 b767edf4ed45 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.ex:167-209 6783e3f3798d Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.hook.ex:51-100 6a23143520f9 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.hook.install.ex:36-155 dc81dfc110e7 Pre-stir baseline: code written before coverage was checked, to test or remove

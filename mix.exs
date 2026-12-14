@@ -17,7 +17,8 @@ defmodule Libdev.MixProject do
       deps: deps(),
       dialyzer: dialyzer(),
       package: package(),
-      modkit: modkit()
+      modkit: modkit(),
+      test_coverage: [tool: ExCoveralls]
     ]
   end
 
@@ -53,12 +54,13 @@ defmodule Libdev.MixProject do
   defp self_deps do
     [
       {:readmix, "~> 0.4", only: [:dev, :test], runtime: false},
-      {:mix_version, "~> 2.4", only: [:dev, :test], runtime: false}
+      {:mix_version, "~> 2.4", only: [:dev, :test], runtime: false},
+      {:excoveralls, "~> 0.18", only: :test}
     ]
   end
 
   def cli do
-    [preferred_envs: [dialyzer: :test]]
+    [preferred_envs: [dialyzer: :test, "coveralls.lcov": :test]]
   end
 
   defp dialyzer do
