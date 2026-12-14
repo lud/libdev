@@ -18,7 +18,8 @@ defmodule Libdev.MixProject do
       dialyzer: dialyzer(),
       package: package(),
       modkit: modkit(),
-      test_coverage: [tool: ExCoveralls]
+      test_coverage: [tool: ExCoveralls],
+      versioning: versioning()
     ]
   end
 
@@ -75,6 +76,31 @@ defmodule Libdev.MixProject do
 
   defp package do
     [licenses: ["MIT"], links: %{"Github" => @source_url}]
+  end
+
+  defp versioning do
+    [
+      before_commit: [
+        &readmix/1,
+        {:add, "README.md"},
+        &gen_changelog/2,
+        {:add, "CHANGELOG.md"}
+      ]
+    ]
+  end
+
+  def readmix(vsn) do
+    rdmx = Readmix.new(vars: %{app_vsn: vsn})
+    :ok = Readmix.update_file(rdmx, "README.md")
+  end
+
+  defp gen_changelog(vsn, info) do
+    args = ["cliff", "--tag", vsn, "--with-tag-message", info.annotation, "-o", "CHANGELOG.md"]
+
+    case System.cmd("git", args, stderr_to_stdout: true) do
+      {_, 0} -> IO.puts("Updated CHANGELOG.md with #{vsn}")
+      {out, _} -> {:error, "Could not update CHANGELOG.md:\n\n #{out}"}
+    end
   end
 
   defp modkit do
