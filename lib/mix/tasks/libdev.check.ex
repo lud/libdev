@@ -1,6 +1,7 @@
 defmodule Mix.Tasks.Libdev.Check do
   use Mix.Task
   alias Libdev.Checks
+  alias Libdev.Runner.Format
 
   @shortdoc "Compiles the project and runs the configured static checks"
 
@@ -70,15 +71,19 @@ defmodule Mix.Tasks.Libdev.Check do
   Skipping a check forgets its previous result. On the next run where it is no
   longer skipped, it runs like a newly added check.
 
-  ## Printing failures only
+  ## Tool output
 
-  Pass `--failures-only` to keep the output of passing checks out of the
+  By default, the output of each check is printed as it runs. Pass
+  `--tool-output failures` to keep the output of passing checks out of the
   terminal. The task then prints the last #{Libdev.Runner.tail_lines()} lines of
   each failing check once all checks have finished, followed by the summary.
 
   ```console
-  mix libdev.check --failures-only
+  mix libdev.check --tool-output failures
   ```
+
+  The accepted values are `all` (the default) and `failures`. The
+  `--failures-only` flag is a deprecated alias of `--tool-output failures`.
 
   ## Unavailable checks
 
@@ -165,18 +170,18 @@ defmodule Mix.Tasks.Libdev.Check do
   @impl Mix.Task
   def run(argv) do
     {opts, _rest} =
-      OptionParser.parse!(argv, strict: [all: :boolean, skip: :keep, failures_only: :boolean])
+      OptionParser.parse!(argv,
+        strict: [all: :boolean, skip: :keep, tool_output: :string, failures_only: :boolean]
+      )
 
+    if opts[:failures_only] do
+      warn_deprecated_failures_only()
+    end
+
+    output = ok_or_abort(Checks.parse_tool_output(opts[:tool_output], opts[:failures_only]))
     conf = ok_or_abort(Checks.load_config(File.cwd!()))
     merged_checks = ok_or_abort(Checks.merged_checks(conf))
     skip = ok_or_abort(Checks.parse_skip(Keyword.get_values(opts, :skip), merged_checks))
-
-    output =
-      if opts[:failures_only] do
-        :failures
-      else
-        :stream
-      end
 
     case Checks.enabled_checks(merged_checks) do
       [] ->
@@ -198,6 +203,11 @@ defmodule Mix.Tasks.Libdev.Check do
           :unavailable -> System.halt(3)
         end
     end
+  end
+
+  defp warn_deprecated_failures_only do
+    message = "--failures-only is deprecated, use --tool-output failures instead"
+    IO.puts(:stderr, IO.ANSI.format(Format.line(message, :warning)))
   end
 
   defp ok_or_abort({:ok, value}) do

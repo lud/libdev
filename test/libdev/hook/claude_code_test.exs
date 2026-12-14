@@ -87,7 +87,7 @@ defmodule Libdev.Hook.ClaudeCodeTest do
     assert {:block, report} = user_turn_stop(opts)
     assert report =~ "failed: credo"
     assert report =~ "lib/a.ex:1 some issue"
-    assert report =~ "mix libdev.check --failures-only --skip dialyzer"
+    assert report =~ "mix libdev.check --tool-output failures --skip dialyzer"
     assert report =~ "sent back 1 of 5 times"
     assert report =~ "at most 4 more times"
     refute report =~ "\e["

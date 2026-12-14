@@ -2,6 +2,7 @@ defmodule Libdev.Runner do
   @moduledoc false
 
   alias Libdev.Runner.Cycle
+  alias Libdev.Runner.Format
 
   defmodule CommandState do
     @moduledoc false
@@ -47,7 +48,7 @@ defmodule Libdev.Runner do
     checks = Keyword.fetch!(opts, :checks)
     all? = Keyword.get(opts, :all, false)
     skip = Keyword.get(opts, :skip, [])
-    output = Keyword.get(opts, :output, :stream)
+    output = Keyword.get(opts, :output, :all)
 
     ctx = %{
       elixir_exe: :os.find_executable(~c"elixir"),
@@ -317,11 +318,7 @@ defmodule Libdev.Runner do
 
   defp spawn_batch(batch, ctx) do
     if ctx.output != :silent do
-      batch
-      |> Enum.map(&format_command_start/1)
-      |> Enum.intersperse("\n")
-      |> IO.ANSI.format()
-      |> IO.puts()
+      puts(Enum.map_intersperse(batch, "\n", &Format.starting/1))
     end
 
     Enum.map(batch, fn cstate ->
@@ -334,49 +331,78 @@ defmodule Libdev.Runner do
   end
 
   defp receive_batch(batch, ctx) do
-    Enum.map(batch, &receive_command(&1, ctx))
+    Enum.map(batch, fn cstate ->
+      stream =
+        if ctx.output == :all do
+          {:stream, [Format.output_header(cstate, columns()), "\n"], ""}
+        else
+          :no_stream
+        end
+
+      cstate = receive_command(cstate, stream)
+
+      if ctx.output != :silent do
+        puts(Format.finished(cstate, blank?(cstate.output)))
+      end
+
+      cstate
+    end)
   end
 
-  defp receive_command(cstate, ctx) do
-    stream? = ctx.output == :stream
+  defp receive_command(cstate, stream) do
+    {output, exit_status, finished_at} = receive_port(cstate.port, [], stream)
 
-    if stream? do
-      IO.puts(IO.ANSI.format(format_command_output_header(cstate)))
-    end
-
-    {output, exit_status, finished_at} = receive_port(cstate.port, [], stream?)
-
-    state = %{
+    %{
       cstate
       | output: output,
         exit_status: exit_status,
         status: command_status(exit_status, output, cstate.mix_task),
         finished_at: finished_at
     }
-
-    if ctx.output != :silent do
-      IO.puts(IO.ANSI.format(format_command_finished(state)))
-    end
-
-    state
   end
 
-  defp receive_port(port, buffer, stream?) do
+  defp receive_port(port, buffer, stream) do
     receive do
       {^port, {:data, data}} ->
-        if stream? do
-          IO.write(data)
-        end
-
-        receive_port(port, [data | buffer], stream?)
+        receive_port(port, [data | buffer], stream_chunk(data, stream))
 
       {any_port, {:exit_status, exit_status}} ->
         send(self(), {:port_finished, any_port, exit_status, now()})
-        receive_port(port, buffer, stream?)
+        receive_port(port, buffer, stream)
 
       {:port_finished, ^port, exit_status, finished_at} ->
+        :ok = end_stream(stream)
         {:lists.reverse(buffer), exit_status, finished_at}
     end
+  end
+
+  defp stream_chunk(_data, :no_stream) do
+    :no_stream
+  end
+
+  defp stream_chunk(data, {:stream, header, held}) do
+    if blank?(data) do
+      {:stream, header, held <> data}
+    else
+      text = String.trim_trailing(data)
+      IO.write([IO.ANSI.format(header || []), held, text])
+      {:stream, nil, binary_part(data, byte_size(text), byte_size(data) - byte_size(text))}
+    end
+  end
+
+  defp end_stream({:stream, nil, _held}) do
+    IO.write([IO.ANSI.format([:reset]), "\n"])
+  end
+
+  defp end_stream(_) do
+    :ok
+  end
+
+  defp blank?(output) do
+    output
+    |> strip_ansi()
+    |> String.trim()
+    |> Kernel.==("")
   end
 
   defp print_report(_batch, _skip, _status, %{output: :silent}) do
@@ -385,230 +411,40 @@ defmodule Libdev.Runner do
 
   defp print_report(batch, skip, status, %{output: :failures} = ctx) do
     batch
-    |> Enum.filter(&(&1.status == :fail))
+    |> Enum.filter(&(&1.status == :fail and not blank?(&1.output)))
     |> Enum.each(fn cstate ->
-      IO.puts(IO.ANSI.format(format_failure_output_header(cstate)))
-      IO.puts(output_tail(cstate.output, @tail_lines))
+      puts([
+        Format.failure_header(cstate, @tail_lines, columns()),
+        "\n",
+        output_tail(cstate.output, @tail_lines)
+      ])
     end)
 
-    print_report(batch, skip, status, %{ctx | output: :stream})
+    print_summary(batch, skip, status, ctx)
   end
 
-  defp print_report(batch, skip, status, ctx) do
-    _ = summarize_batch(batch, skip, status, ctx)
-    :ok
+  defp print_report(batch, skip, status, %{output: :all} = ctx) do
+    print_summary(batch, skip, status, ctx)
   end
 
-  defp summarize_batch(batch, skip, status, ctx) do
-    color = status_color(status)
+  defp print_summary(batch, skip, status, ctx) do
+    puts(Format.summary(batch, skip, status, ctx, columns()))
+  end
 
-    [
-      format_summary_header(ctx, color),
-      "\n",
-      Enum.map_intersperse(batch, ?\n, fn cstate -> format_command_summary(cstate) end),
-      Enum.map(skip, &["\n", format_skip_summary(&1)]),
-      "\n\n"
-    ]
+  defp puts(ansi_data) do
+    ansi_data
     |> IO.ANSI.format()
     |> IO.puts()
-
-    batch
   end
 
-  defp status_color(status) do
-    case status do
-      :pass -> :success
-      :fail -> :error
-      :unavailable -> :warning
+  defp columns do
+    case :io.columns() do
+      {:ok, cols} -> cols
+      {:error, _} -> 80
     end
   end
 
   defp now do
     System.monotonic_time(:millisecond)
-  end
-
-  defp format_command_start(cstate) do
-    [
-      color(:neutral),
-      log_prefix(),
-      " starting ",
-      :bright,
-      to_string(cstate.command),
-      :reset
-    ]
-  end
-
-  defp format_command_output_header(cstate) do
-    main_output =
-      [
-        log_prefix(),
-        " output from ",
-        :bright,
-        to_string(cstate.command)
-      ]
-
-    format_header(main_output, :neutral)
-  end
-
-  defp format_failure_output_header(cstate) do
-    main_output =
-      [
-        log_prefix(),
-        " output from ",
-        :bright,
-        to_string(cstate.command),
-        :normal,
-        " (last #{@tail_lines} lines)"
-      ]
-
-    format_header(main_output, :error)
-  end
-
-  defp format_summary_header(ctx, color) do
-    seconds = exec_time(ctx)
-
-    main_output =
-      [
-        log_prefix(),
-        " results (",
-        :bright,
-        "#{seconds}s",
-        :normal,
-        " total time) "
-      ]
-
-    format_header(main_output, color)
-  end
-
-  defp format_command_finished(cstate) do
-    seconds = exec_time(cstate)
-
-    [
-      "\n",
-      color(status_color(cstate.status)),
-      log_prefix(),
-      " finished ",
-      :bright,
-      to_string(cstate.command),
-      :normal,
-      " in ",
-      :bright,
-      to_string(seconds),
-      "s",
-      :reset,
-      "\n"
-    ]
-  end
-
-  defp format_command_summary(cstate) do
-    case cstate.status do
-      :pass ->
-        [
-          color(:success),
-          "  ✔ ",
-          :bright,
-          to_string(cstate.command),
-          :normal,
-          " finished in ",
-          :bright,
-          format_time(cstate),
-          :reset
-        ]
-
-      :unavailable ->
-        [
-          color(:warning),
-          "  ? ",
-          :bright,
-          to_string(cstate.command),
-          :normal,
-          " unavailable, task ",
-          :bright,
-          cstate.mix_task,
-          :normal,
-          " not found",
-          :reset
-        ]
-
-      :fail ->
-        [
-          color(:error),
-          "  ✘ ",
-          :bright,
-          to_string(cstate.command),
-          :normal,
-          " finished in ",
-          :bright,
-          format_time(cstate),
-          :normal,
-          " with exit=",
-          :bright,
-          to_string(cstate.exit_status),
-          :reset
-        ]
-    end
-  end
-
-  defp format_skip_summary(command) do
-    [color(:warning), "  - ", :bright, to_string(command), :normal, " skipped", :reset]
-  end
-
-  defp format_header(main_output, color) do
-    raw_text_len = raw_len(main_output)
-
-    cols =
-      case :io.columns() do
-        {:ok, cols} -> cols
-        {:error, _} -> 80
-      end
-
-    pad_left = 0
-    pad_right = max(0, cols - raw_text_len - pad_left)
-
-    out = [
-      background_color(color),
-      List.duplicate(?\s, pad_left),
-      main_output,
-      List.duplicate(?\s, pad_right),
-      :reset
-    ]
-
-    ["\n", out, "\n"]
-  end
-
-  defp raw_len(ansi_data) do
-    case ansi_data do
-      b when is_binary(b) -> String.length(b)
-      a when is_atom(a) -> 0
-      [h | t] -> raw_len(h) + raw_len(t)
-      [] -> 0
-    end
-  end
-
-  defp exec_time(state_or_context) do
-    milliseconds = state_or_context.finished_at - state_or_context.started_at
-    _seconds = Float.round(milliseconds / 1000, 2)
-  end
-
-  defp format_time(state_or_context) do
-    [to_string(exec_time(state_or_context)), "s"]
-  end
-
-  defp log_prefix do
-    "libdev>"
-  end
-
-  defp color(emotion) do
-    case emotion do
-      :neutral -> :light_blue
-      :success -> :green
-      :error -> :red
-      :warning -> :yellow
-    end
-  end
-
-  # sobelow_skip ["DOS.BinToAtom"]
-  defp background_color(emotion) do
-    :"#{color(emotion)}_background"
   end
 end

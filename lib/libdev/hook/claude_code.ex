@@ -155,7 +155,10 @@ defmodule Libdev.Hook.ClaudeCode do
   end
 
   defp reproduce_command(skipped) do
-    Enum.join(["mix libdev.check --failures-only" | Enum.map(skipped, &"--skip #{&1}")], " ")
+    Enum.join(
+      ["mix libdev.check --tool-output failures" | Enum.map(skipped, &"--skip #{&1}")],
+      " "
+    )
   end
 
   defp unavailable_line([]) do

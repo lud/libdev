@@ -68,6 +68,26 @@ defmodule Libdev.Checks do
     end
   end
 
+  def parse_tool_output(tool_output, failures_only?) do
+    case {tool_output, failures_only?} do
+      {nil, true} ->
+        {:ok, :failures}
+
+      {nil, _} ->
+        {:ok, :all}
+
+      {"all", _} ->
+        {:ok, :all}
+
+      {"failures", _} ->
+        {:ok, :failures}
+
+      {other, _} ->
+        {:error,
+         "invalid value #{inspect(other)} given to --tool-output, expected one of: all, failures"}
+    end
+  end
+
   def hook_skip(conf, merged_checks) do
     with {:ok, names} <- XConf.fetch(conf, [:hook, :skip], &cast_atom_list/1, @default_hook_skip) do
       case Enum.reject(names, &Keyword.has_key?(merged_checks, &1)) do
