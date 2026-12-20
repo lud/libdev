@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.1] - 2026-12-20
+
+### 🚀 Features
+
+- Default to --tool-output failures and print failures in full
+
+### 📚 Documentation
+
+- Hide deprecated --failures-only option
+
 ## [0.7.0] - 2026-12-14
 
 **New `--tool-output` option.** `mix libdev.check --tool-output failures` hides the output of passing checks and prints the last 100 lines of each failing check at the end. `--tool-output all` streams the output of every check as it runs, and is the default.
@@ -11,7 +21,6 @@ All notable changes to this project will be documented in this file.
 **New output layout.** The full-width colored bars are gone. Every line printed by libdev now starts with a `▊ libdev` gutter, and the output of each check sits under a thin rule that ends with the check name.
 
 A check that prints nothing now takes a single line, and libdev no longer adds blank lines between its own messages. Scripts that matched the old `libdev>` prefix need updating.
-
 
 ### 🚀 Features
 
