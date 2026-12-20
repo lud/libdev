@@ -82,8 +82,7 @@ defmodule Mix.Tasks.Libdev.Check do
   mix libdev.check --tool-output failures
   ```
 
-  The accepted values are `all` (the default) and `failures`. The
-  `--failures-only` flag is a deprecated alias of `--tool-output failures`.
+  The accepted values are `all` (the default) and `failures`.
 
   ## Unavailable checks
 
@@ -169,16 +168,16 @@ defmodule Mix.Tasks.Libdev.Check do
 
   @impl Mix.Task
   def run(argv) do
-    {opts, _rest} =
-      OptionParser.parse!(argv,
-        strict: [all: :boolean, skip: :keep, tool_output: :string, failures_only: :boolean]
-      )
+    {failures_only?, argv} = take_deprecated_failures_only(argv)
 
-    if opts[:failures_only] do
+    {opts, _rest} =
+      OptionParser.parse!(argv, strict: [all: :boolean, skip: :keep, tool_output: :string])
+
+    if failures_only? do
       warn_deprecated_failures_only()
     end
 
-    output = ok_or_abort(Checks.parse_tool_output(opts[:tool_output], opts[:failures_only]))
+    output = ok_or_abort(Checks.parse_tool_output(opts[:tool_output], failures_only?))
     conf = ok_or_abort(Checks.load_config(File.cwd!()))
     merged_checks = ok_or_abort(Checks.merged_checks(conf))
     skip = ok_or_abort(Checks.parse_skip(Keyword.get_values(opts, :skip), merged_checks))
@@ -203,6 +202,11 @@ defmodule Mix.Tasks.Libdev.Check do
           :unavailable -> System.halt(3)
         end
     end
+  end
+
+  defp take_deprecated_failures_only(argv) do
+    {flags, rest} = Enum.split_with(argv, &(&1 == "--failures-only"))
+    {flags != [], rest}
   end
 
   defp warn_deprecated_failures_only do

@@ -5,40 +5,40 @@ report = "cover/lcov.info"
 coverage_command = "mix coveralls.lcov"
 +++
 
-lib/libdev/checks.ex:31 fc6ee780b1d9 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/libdev/checks.ex:39-58 11ff50de6f47 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/libdev/checks.ex:120-193 c1420718f74d Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/libdev/hook/claude_code.ex:193 b430bcd4aaa4 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/libdev/hook/claude_code/settings.ex:15-17 11508878d0c5 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/libdev/hook/claude_code/settings.ex:64 a29555092adb Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/libdev/hook/claude_code/settings.ex:88 d6b404566803 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/libdev/hook/claude_code/settings.ex:95-99 bc964e4c0176 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/libdev/hook/claude_code/settings.ex:116 c4a417ea9398 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/libdev/hook/claude_code/settings.ex:126 1da76eed7d26 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/libdev/hook/claude_code/settings.ex:134 8134cef93b2c Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/libdev/hook/snapshot.ex:25 452fb79af3bd Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/libdev/hook/snapshot.ex:49 243336c310c2 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/libdev/hook/snapshot.ex:56 eda6cfaf0b48 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/libdev/runner.ex:26-34 18ae0e9dd729 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/libdev/runner.ex:47-93 4a6956713f73 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/libdev/runner.ex:133-448 a2bf286db583 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/libdev/runner/cycle.ex:12 4b9af2db847f Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/libdev/x_conf.ex:6-44 7e132b0ac490 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/libdev/x_conf.ex:61-78 2889964f9f41 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/libdev/x_conf.ex:101-140 ab95c8dc1dfb Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/libdev/x_conf.ex:153-199 e655777a4ada Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/mix/tasks/libdev.check.docs.ex:32-79 5d6bfd7a5b02 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/mix/tasks/libdev.check.docs.ex:136 c0391ac70e50 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/mix/tasks/libdev.check.docs.ex:168-176 b44d3a61aab0 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/mix/tasks/libdev.check.docs.ex:184 1b2165c812fb Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/mix/tasks/libdev.check.docs.ex:188 6e718063ea42 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/mix/tasks/libdev.check.docs.ex:194 053e57349aa2 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/mix/tasks/libdev.check.docs.ex:202-205 8ac3c366349d Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/mix/tasks/libdev.check.docs.ex:213 b7b67c51d574 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/mix/tasks/libdev.check.docs.ex:239 732018334f7a Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/mix/tasks/libdev.check.docs.ex:246 7edae161b6c1 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/mix/tasks/libdev.check.docs.ex:257 196eae28b40d Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/mix/tasks/libdev.check.docs.ex:293-368 b767edf4ed45 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/mix/tasks/libdev.check.ex:172-219 39f74570922e Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/mix/tasks/libdev.hook.ex:51-100 6a23143520f9 Pre-stir baseline: code written before coverage was checked, to test or remove
-lib/mix/tasks/libdev.hook.install.ex:36-155 dc81dfc110e7 Pre-stir baseline: code written before coverage was checked, to test or remove
+lib/libdev/checks.ex:31 fc6ee780b1d9 Code written before coverage was checked, to test or remove
+lib/libdev/checks.ex:39-58 11ff50de6f47 Code written before coverage was checked, to test or remove
+lib/libdev/checks.ex:120-193 c1420718f74d Code written before coverage was checked, to test or remove
+lib/libdev/hook/claude_code.ex:193 b430bcd4aaa4 Code written before coverage was checked, to test or remove
+lib/libdev/hook/claude_code/settings.ex:15-17 11508878d0c5 Code written before coverage was checked, to test or remove
+lib/libdev/hook/claude_code/settings.ex:64 a29555092adb Code written before coverage was checked, to test or remove
+lib/libdev/hook/claude_code/settings.ex:88 d6b404566803 Code written before coverage was checked, to test or remove
+lib/libdev/hook/claude_code/settings.ex:95-99 bc964e4c0176 Code written before coverage was checked, to test or remove
+lib/libdev/hook/claude_code/settings.ex:116 c4a417ea9398 Code written before coverage was checked, to test or remove
+lib/libdev/hook/claude_code/settings.ex:126 1da76eed7d26 Code written before coverage was checked, to test or remove
+lib/libdev/hook/claude_code/settings.ex:134 8134cef93b2c Code written before coverage was checked, to test or remove
+lib/libdev/hook/snapshot.ex:25 452fb79af3bd Code written before coverage was checked, to test or remove
+lib/libdev/hook/snapshot.ex:49 243336c310c2 Code written before coverage was checked, to test or remove
+lib/libdev/hook/snapshot.ex:56 eda6cfaf0b48 Code written before coverage was checked, to test or remove
+lib/libdev/runner.ex:26-34 18ae0e9dd729 Code written before coverage was checked, to test or remove
+lib/libdev/runner.ex:47-93 4a6956713f73 Code written before coverage was checked, to test or remove
+lib/libdev/runner.ex:133-448 a2bf286db583 Code written before coverage was checked, to test or remove
+lib/libdev/runner/cycle.ex:12 4b9af2db847f Code written before coverage was checked, to test or remove
+lib/libdev/x_conf.ex:6-44 7e132b0ac490 Code written before coverage was checked, to test or remove
+lib/libdev/x_conf.ex:61-78 2889964f9f41 Code written before coverage was checked, to test or remove
+lib/libdev/x_conf.ex:101-140 ab95c8dc1dfb Code written before coverage was checked, to test or remove
+lib/libdev/x_conf.ex:153-199 e655777a4ada Code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:32-79 5d6bfd7a5b02 Code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:136 c0391ac70e50 Code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:168-176 b44d3a61aab0 Code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:184 1b2165c812fb Code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:188 6e718063ea42 Code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:194 053e57349aa2 Code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:202-205 8ac3c366349d Code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:213 b7b67c51d574 Code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:239 732018334f7a Code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:246 7edae161b6c1 Code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:257 196eae28b40d Code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.docs.ex:293-368 b767edf4ed45 Code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.ex:171-223 9a5a09d7c0e6 Code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.hook.ex:51-100 6a23143520f9 Code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.hook.install.ex:36-155 dc81dfc110e7 Code written before coverage was checked, to test or remove
