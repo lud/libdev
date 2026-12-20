@@ -27,8 +27,37 @@ defmodule Libdev.Runner.Format do
     rule("output", [:bright, name(cstate), :normal], :neutral, cols)
   end
 
-  def failure_header(cstate, tail_lines, cols) do
-    rule("output · last #{tail_lines} lines", [:bright, name(cstate), :normal], :error, cols)
+  def failure_header(cstate, cols) do
+    rule("output", [:bright, name(cstate), :normal], :error, cols)
+  end
+
+  def failure_outputs(batch, cols) do
+    for %{status: :fail} = cstate <- batch,
+        not blank?(cstate.output) do
+      text = IO.iodata_to_binary(cstate.output)
+      [failure_header(cstate, cols), "\n", trim_trailing_blank(text), :reset, "\n"]
+    end
+  end
+
+  def strip_ansi(output) do
+    output
+    |> IO.iodata_to_binary()
+    |> String.replace(ansi_regex(), "")
+  end
+
+  def blank?(output) do
+    output
+    |> strip_ansi()
+    |> String.trim()
+    |> Kernel.==("")
+  end
+
+  defp trim_trailing_blank(text) do
+    String.replace(text, ~r/(\s|#{Regex.source(ansi_regex())})+\z/, "")
+  end
+
+  defp ansi_regex do
+    ~r/\e\[[0-9;]*[A-Za-z]/
   end
 
   def summary(batch, skip, status, timing, cols) do

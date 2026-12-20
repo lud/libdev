@@ -3,6 +3,7 @@ defmodule Libdev.Hook.ClaudeCode do
 
   alias Libdev.Hook.Snapshot
   alias Libdev.Runner
+  alias Libdev.Runner.Format
 
   @max_blocks_per_turn 5
   @report_budget 9_000
@@ -107,7 +108,7 @@ defmodule Libdev.Hook.ClaudeCode do
         " (",
         Atom.to_string(check.status),
         ") ==\n",
-        Runner.strip_ansi(check.output),
+        Format.strip_ansi(check.output),
         "\n"
       ]
     end)

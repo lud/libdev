@@ -29,25 +29,17 @@ defmodule Libdev.ChecksTest do
   end
 
   describe "tool output" do
-    test "defaults to all" do
-      assert {:ok, :all} = Checks.parse_tool_output(nil, nil)
+    test "defaults to failures" do
+      assert {:ok, :failures} = Checks.parse_tool_output(nil)
     end
 
     test "accepts all and failures" do
-      assert {:ok, :all} = Checks.parse_tool_output("all", nil)
-      assert {:ok, :failures} = Checks.parse_tool_output("failures", nil)
-    end
-
-    test "the deprecated failures only flag selects failures" do
-      assert {:ok, :failures} = Checks.parse_tool_output(nil, true)
-    end
-
-    test "takes precedence over the deprecated failures only flag" do
-      assert {:ok, :all} = Checks.parse_tool_output("all", true)
+      assert {:ok, :all} = Checks.parse_tool_output("all")
+      assert {:ok, :failures} = Checks.parse_tool_output("failures")
     end
 
     test "rejects unknown values with the accepted ones" do
-      assert {:error, errmsg} = Checks.parse_tool_output("none", nil)
+      assert {:error, errmsg} = Checks.parse_tool_output("none")
       assert errmsg =~ ~s("none")
       assert errmsg =~ "all, failures"
     end

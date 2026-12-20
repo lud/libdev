@@ -7,8 +7,8 @@ coverage_command = "mix coveralls.lcov"
 
 lib/libdev/checks.ex:31 fc6ee780b1d9 Code written before coverage was checked, to test or remove
 lib/libdev/checks.ex:39-58 11ff50de6f47 Code written before coverage was checked, to test or remove
-lib/libdev/checks.ex:120-193 c1420718f74d Code written before coverage was checked, to test or remove
-lib/libdev/hook/claude_code.ex:193 b430bcd4aaa4 Code written before coverage was checked, to test or remove
+lib/libdev/checks.ex:117-190 c1420718f74d Code written before coverage was checked, to test or remove
+lib/libdev/hook/claude_code.ex:194 b430bcd4aaa4 Code written before coverage was checked, to test or remove
 lib/libdev/hook/claude_code/settings.ex:15-17 11508878d0c5 Code written before coverage was checked, to test or remove
 lib/libdev/hook/claude_code/settings.ex:64 a29555092adb Code written before coverage was checked, to test or remove
 lib/libdev/hook/claude_code/settings.ex:88 d6b404566803 Code written before coverage was checked, to test or remove
@@ -21,7 +21,7 @@ lib/libdev/hook/snapshot.ex:49 243336c310c2 Code written before coverage was che
 lib/libdev/hook/snapshot.ex:56 eda6cfaf0b48 Code written before coverage was checked, to test or remove
 lib/libdev/runner.ex:26-34 18ae0e9dd729 Code written before coverage was checked, to test or remove
 lib/libdev/runner.ex:47-93 4a6956713f73 Code written before coverage was checked, to test or remove
-lib/libdev/runner.ex:133-448 a2bf286db583 Code written before coverage was checked, to test or remove
+lib/libdev/runner.ex:127-430 0e9f70f9ed7d Code written before coverage was checked, to test or remove
 lib/libdev/runner/cycle.ex:12 4b9af2db847f Code written before coverage was checked, to test or remove
 lib/libdev/x_conf.ex:6-44 7e132b0ac490 Code written before coverage was checked, to test or remove
 lib/libdev/x_conf.ex:61-78 2889964f9f41 Code written before coverage was checked, to test or remove
@@ -39,6 +39,6 @@ lib/mix/tasks/libdev.check.docs.ex:239 732018334f7a Code written before coverage
 lib/mix/tasks/libdev.check.docs.ex:246 7edae161b6c1 Code written before coverage was checked, to test or remove
 lib/mix/tasks/libdev.check.docs.ex:257 196eae28b40d Code written before coverage was checked, to test or remove
 lib/mix/tasks/libdev.check.docs.ex:293-368 b767edf4ed45 Code written before coverage was checked, to test or remove
-lib/mix/tasks/libdev.check.ex:171-223 9a5a09d7c0e6 Code written before coverage was checked, to test or remove
+lib/mix/tasks/libdev.check.ex:171-223 328b80307d11 Code written before coverage was checked, to test or remove
 lib/mix/tasks/libdev.hook.ex:51-100 6a23143520f9 Code written before coverage was checked, to test or remove
 lib/mix/tasks/libdev.hook.install.ex:36-155 dc81dfc110e7 Code written before coverage was checked, to test or remove

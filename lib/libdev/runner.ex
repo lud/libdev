@@ -113,15 +113,9 @@ defmodule Libdev.Runner do
     end
   end
 
-  def strip_ansi(output) do
-    output
-    |> IO.iodata_to_binary()
-    |> String.replace(~r/\e\[[0-9;]*[A-Za-z]/, "")
-  end
-
   def output_tail(output, max_lines) do
     output
-    |> strip_ansi()
+    |> Format.strip_ansi()
     |> String.trim_trailing()
     |> String.split("\n")
     |> Enum.take(-max_lines)
@@ -342,7 +336,7 @@ defmodule Libdev.Runner do
       cstate = receive_command(cstate, stream)
 
       if ctx.output != :silent do
-        puts(Format.finished(cstate, blank?(cstate.output)))
+        puts(Format.finished(cstate, Format.blank?(cstate.output)))
       end
 
       cstate
@@ -381,7 +375,7 @@ defmodule Libdev.Runner do
   end
 
   defp stream_chunk(data, {:stream, header, held}) do
-    if blank?(data) do
+    if Format.blank?(data) do
       {:stream, header, held <> data}
     else
       text = String.trim_trailing(data)
@@ -398,27 +392,15 @@ defmodule Libdev.Runner do
     :ok
   end
 
-  defp blank?(output) do
-    output
-    |> strip_ansi()
-    |> String.trim()
-    |> Kernel.==("")
-  end
-
   defp print_report(_batch, _skip, _status, %{output: :silent}) do
     :ok
   end
 
   defp print_report(batch, skip, status, %{output: :failures} = ctx) do
     batch
-    |> Enum.filter(&(&1.status == :fail and not blank?(&1.output)))
-    |> Enum.each(fn cstate ->
-      puts([
-        Format.failure_header(cstate, @tail_lines, columns()),
-        "\n",
-        output_tail(cstate.output, @tail_lines)
-      ])
-    end)
+    |> Format.failure_outputs(columns())
+    |> IO.ANSI.format()
+    |> IO.write()
 
     print_summary(batch, skip, status, ctx)
   end

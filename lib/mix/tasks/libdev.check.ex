@@ -73,16 +73,16 @@ defmodule Mix.Tasks.Libdev.Check do
 
   ## Tool output
 
-  By default, the output of each check is printed as it runs. Pass
-  `--tool-output failures` to keep the output of passing checks out of the
-  terminal. The task then prints the last #{Libdev.Runner.tail_lines()} lines of
-  each failing check once all checks have finished, followed by the summary.
+  By default, the output of the checks is not printed as they run. Once all
+  checks have finished, the task prints the full output of each failing check,
+  followed by the summary. Pass `--tool-output all` to stream the output of
+  every check as it runs.
 
   ```console
-  mix libdev.check --tool-output failures
+  mix libdev.check --tool-output all
   ```
 
-  The accepted values are `all` (the default) and `failures`.
+  The accepted values are `failures` (the default) and `all`.
 
   ## Unavailable checks
 
@@ -177,7 +177,7 @@ defmodule Mix.Tasks.Libdev.Check do
       warn_deprecated_failures_only()
     end
 
-    output = ok_or_abort(Checks.parse_tool_output(opts[:tool_output], failures_only?))
+    output = ok_or_abort(Checks.parse_tool_output(opts[:tool_output]))
     conf = ok_or_abort(Checks.load_config(File.cwd!()))
     merged_checks = ok_or_abort(Checks.merged_checks(conf))
     skip = ok_or_abort(Checks.parse_skip(Keyword.get_values(opts, :skip), merged_checks))

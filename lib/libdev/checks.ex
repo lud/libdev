@@ -68,21 +68,18 @@ defmodule Libdev.Checks do
     end
   end
 
-  def parse_tool_output(tool_output, failures_only?) do
-    case {tool_output, failures_only?} do
-      {nil, true} ->
+  def parse_tool_output(tool_output) do
+    case tool_output do
+      nil ->
         {:ok, :failures}
 
-      {nil, _} ->
+      "all" ->
         {:ok, :all}
 
-      {"all", _} ->
-        {:ok, :all}
-
-      {"failures", _} ->
+      "failures" ->
         {:ok, :failures}
 
-      {other, _} ->
+      other ->
         {:error,
          "invalid value #{inspect(other)} given to --tool-output, expected one of: all, failures"}
     end
