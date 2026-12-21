@@ -16,5 +16,5 @@
   "nimble_options": {:hex, :nimble_options, "1.2.0", "73e5c5fecb08e59f390e0f59c2320b585d72470dbdd9230a469e06881b9dd4a8", [:mix], [], "hexpm", "3a784a75ef9e407619c8c9e98239b1acd29216deb737044a8c1063e2671ce6d9"},
   "nimble_parsec": {:hex, :nimble_parsec, "1.4.2", "8efba0122db06df95bfaa78f791344a89352ba04baedd3849593bfce4d0dc1c6", [:mix], [], "hexpm", "4b21398942dda052b403bbe1da991ccd03a053668d147d53fb8c4e0efe09c973"},
   "readmix": {:hex, :readmix, "0.8.2", "0b4c0498f69aa9c0bef0351f146c8deb3000156cd14bbcb26e205f25b273733e", [:mix], [{:cli_mate, "~> 0.10", [hex: :cli_mate, repo: "hexpm", optional: false]}, {:nimble_options, "~> 1.0", [hex: :nimble_options, repo: "hexpm", optional: false]}], "hexpm", "49e3bf1810ea424f7224ff9202e8ee2559081e2a725bfd5ce61cc20052f25c23"},
-  "sobelow": {:hex, :sobelow, "0.19.0", "4cb8f53e56c59db25bc0453e97b8efb174bd14d4cbf0e0a324f3d4a5a8125df7", [:mix], [{:jason, "~> 1.0", [hex: :jason, repo: "hexpm", optional: false]}], "hexpm", "8d99af19f261075b790a356c41ac95a3c9bf6b0daf8f31babdb2114cb72275e5"},
+  "sobelow": {:hex, :sobelow, "0.20.0", "affd7c558d9fe38e72d6528db88b755208dd23ba8d29d8f6d77317863ba57e2e", [:mix], [{:jason, "~> 1.0", [hex: :jason, repo: "hexpm", optional: false]}], "hexpm", "97e0235fc0161b3380558e894380b2f13dd092f75f94f0bb4bf082b6cb9f7653"},
 }
